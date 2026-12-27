@@ -799,7 +799,7 @@ object LunaFrameEngine {
     }
 
     // =========================================================================
-    // 1. CLOUD VISION AI (Gemini 2.5 Flash — phân tích 3 lớp + nhảy đa ống kính)
+    // 1. CLOUD VISION AI (Gemini 3.5 Flash-Lite — phân tích 3 lớp + nhảy đa ống kính)
     // =========================================================================
     private fun tryCloudGemini(
         src: Bitmap,
@@ -884,13 +884,14 @@ object LunaFrameEngine {
                 })
             }.toString()
 
-            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey")
+            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent")
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 2400
-                readTimeout = 3000
+                connectTimeout = 5000
+                readTimeout = 12000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("x-goog-api-key", apiKey)
             }
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             if (conn.responseCode !in 200..299) return null
