@@ -15,10 +15,6 @@ android {
         versionName = "8.0 Noel"
     }
 
-    // Keystore cố định nằm trong repo: mọi bản build (GitHub Actions hay máy bạn) đều ký cùng một chữ ký,
-    // nên cài đè (update) không còn báo xung đột chữ ký.
-
-
     buildTypes {
         debug {
             isMinifyEnabled = false
