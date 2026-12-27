@@ -4118,7 +4118,7 @@ class MainActivity : Activity(), CameraController.Callback {
         }
         val token = ++lfScanToken
         val startMs = SystemClock.uptimeMillis()
-        val langCode = I18n.LANGUAGES.firstOrNull { it.id == I18n.activeLang }?.code?.lowercase() ?: "vi"
+        val langCode = I18n.LANGUAGES.firstOrNull { it.id == I18n.activeLang }?.code?.lowercase() ?: "en"
         val apiKey = prefs.geminiApiKey
         val curZoom = userZoom
         val curRatio = e.ratio * curZoom / e.zoom
