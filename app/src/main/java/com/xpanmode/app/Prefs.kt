@@ -9,10 +9,15 @@ class Prefs(ctx: Context) {
     }
     private val sp = ctx.getSharedPreferences("xpan_mode", Context.MODE_PRIVATE)
 
-    /** Ngôn ngữ giao diện: 0 = Tự động, 1 = VI, 2 = EN, 3 = ES, 4 = RU, 5 = AR, 6 = ID, 7 = MS, 8 = ZH, 9 = TH, 10 = FA, 11 = JA. */
+    /** UI language: 0 = automatic; legacy 1 = Vietnamese is migrated to English. */
     var lang: Int
-        get() = sp.getInt("lang", 0)
-        set(v) = sp.edit().putInt("lang", v).apply()
+        get() = sp.getInt("lang", 0).let { stored ->
+            if (stored == I18n.VI) {
+                sp.edit().putInt("lang", I18n.EN).apply()
+                I18n.EN
+            } else stored
+        }
+        set(v) = sp.edit().putInt("lang", if (v == I18n.VI) I18n.EN else v).apply()
 
     /** Phiên bản đã hiện màn "Có gì mới" (rỗng = chưa hiện lần nào). */
     var whatsNewSeen: String
