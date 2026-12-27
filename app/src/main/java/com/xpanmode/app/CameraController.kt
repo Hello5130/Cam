@@ -785,11 +785,11 @@ class CameraController(
         val evr = c.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)
         val step = c.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)
         val advertisedZoomRatio = if (Build.VERSION.SDK_INT >= 30) {
-    c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)?.upper
-} else null
-val legacyDigitalZoom = c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f
-// Respect Camera2 capability; 20x is a software ceiling, never an optical-zoom claim.
-val maxZoom = (advertisedZoomRatio ?: legacyDigitalZoom).coerceIn(1f, 20f)
+            c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)?.upper
+        } else null
+        val legacyDigitalZoom = c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f
+        // Respect Camera2 capability; 20x is a software ceiling, never an optical-zoom claim.
+        val maxZoom = (advertisedZoomRatio ?: legacyDigitalZoom).coerceIn(1f, 20f)
         return OpenInfo(
             l, previewSize, physicalId == null && hwBase == 0f,
             c.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90,
