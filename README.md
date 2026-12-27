@@ -43,15 +43,15 @@
 - **X2D II: nút chọn chế độ có thêm *Phơi sáng kép*** (cuối danh sách, cùng chức năng như trong menu XPAN; chọn chế độ khác thì tự tắt).
 - **Có gì mới**: hộp thoại liệt kê thay đổi của 6.2, tự hiện đúng một lần sau khi cài / cập nhật (Prefs `whatsnew_seen` = "6.2"; đổi `WhatsNew.VERSION` khi ra phiên bản mới thì sẽ hiện lại). Xem lại ở Cài đặt, ngay dưới mục thuật toán ảnh. Mã: `WhatsNew.kt`.
 - **6.2.1 – sửa lớp phủ phơi sáng kép tự xoay**: trước đây một lúc sau khi chụp ảnh 1, lớp phủ (khung ngắm lúc bấm) bị thay bằng ảnh đã xử lí, vốn xoay theo cảm biến hướng máy nên có thể ra dọc / xoay 90°. Nay lớp phủ giữ nguyên khung ngắm lúc bấm, luôn khớp hướng màn hình.
-- `versionName` 6.2.1, `versionCode` 49.
+- `versionName` 8.0 Noel, `versionCode` 73.
 
 ## Build
 
-**Cách 1 – GitHub Actions (không cần cài gì):** đẩy toàn bộ thư mục lên GitHub, vào tab *Actions* → workflow *Build APK* → tải artifact `Xpan-Mode-debug-apk`.
+**Cách 1 – GitHub Actions (không cần cài gì):** vào tab *Actions* → workflow *Android CI* → mở lần build mới nhất → tải artifact `XPAN-Mode-debug-[run]`.
 
 **Cách 2 – Android Studio:** mở thư mục, chờ Gradle sync, bấm Run.
 
-Mọi bản build đều ký bằng `app/xpan-release.keystore` (cố định) nên cài đè được giữa các lần build.
+APK ใน workflow ปัจจุบันเป็น Debug build และไม่มีการฝัง release keystore ไว้ใน repository; ลายเซ็น Debug อาจเปลี่ยนระหว่างรอบ build จึงอาจต้องถอนการติดตั้ง APK รุ่นก่อนก่อนติดตั้งรุ่นใหม่ ยังไม่ได้ตั้งค่าการเซ็น Release แบบคงที่.
 
 Yêu cầu: Android 10+ (API 29), JDK 17.
 
