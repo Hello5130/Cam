@@ -1,0 +1,199 @@
+name: Bootstrap XPAN source and build
+
+on:
+  push:
+    paths:
+      - ".github/workflows/bootstrap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xpan-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate and extract full Android project
+        run: |
+          test -f Xpan-Mode.zip
+          mkdir -p /tmp/xpan-source
+          unzip -q Xpan-Mode.zip -d /tmp/xpan-source
+          test -f /tmp/xpan-source/Xpan-Mode/settings.gradle.kts
+          test -f /tmp/xpan-source/Xpan-Mode/app/build.gradle.kts
+          test -f /tmp/xpan-source/Xpan-Mode/app/src/main/java/com/xpanmode/app/CameraController.kt
+
+      - name: Remove embedded signing material and apply safe zoom/build fixes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          project = Path("/tmp/xpan-source/Xpan-Mode")
+          gradle = project / "app/build.gradle.kts"
+          text = gradle.read_text(encoding="utf-8")
+
+          start = text.find("    signingConfigs {")
+          if start >= 0:
+              brace = text.find("{", start)
+              depth = 0
+              end = None
+              for i in range(brace, len(text)):
+                  if text[i] == "{":
+                      depth += 1
+                  elif text[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          end = i + 1
+                          break
+              if end is None:
+                  raise SystemExit("Unbalanced signingConfigs block")
+              text = text[:start] + text[end:]
+          text = re.sub(
+              r'(?m)^\s*signingConfig\s*=\s*signingConfigs\.getByName\("xpan"\)\s*\n',
+              "",
+              text,
+          )
+          if re.search(r'(?i)\b(storePassword|keyPassword)\s*=|xpan-release\.keystore', text):
+              raise SystemExit("Embedded signing credentials remain")
+          text = re.sub(
+              r'debug\s*\{.*?\n\s*\}',
+              lambda m: re.sub(r'isMinifyEnabled\s*=\s*true', 'isMinifyEnabled = false', m.group(0))
+                         .replace('isShrinkResources = true', 'isShrinkResources = false')
+                         .replace('isDebuggable = false', 'isDebuggable = true'),
+              text,
+              count=1,
+              flags=re.S,
+          )
+          gradle.write_text(text, encoding="utf-8")
+
+          camera = project / "app/src/main/java/com/xpanmode/app/CameraController.kt"
+          source = camera.read_text(encoding="utf-8")
+          old = "val maxZoom = min(5f, sqrt(l.megapixels / 3f)).coerceAtLeast(1f)"
+          new = """val advertisedZoomRatio = if (Build.VERSION.SDK_INT >= 30) {
+              c.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)?.upper
+          } else null
+          val legacyDigitalZoom = c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f
+          // Respect Camera2 capability; 20x is a software ceiling, never an optical-zoom claim.
+          val maxZoom = (advertisedZoomRatio ?: legacyDigitalZoom).coerceIn(1f, 20f)"""
+          if old not in source:
+              raise SystemExit("Expected CameraController zoom-cap line was not found; refusing an unsafe blind patch")
+          camera.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+          for path in project.rglob("*"):
+              if path.is_file() and path.suffix.lower() in {".keystore", ".jks"}:
+                  path.unlink()
+
+          docs = project / "docs"
+          docs.mkdir(exist_ok=True)
+          (docs / "ZOOM_200MP_PLAN.md").write_text("""# Zoom and high-resolution export notes
+
+          ## Zoom
+          - The app reads the maximum zoom advertised by Camera2 and caps the UI at 20x.
+          - A displayed value is a digital/Camera2 zoom ratio unless a separate physical telephoto lens is actually selected.
+          - This does not create a 20x optical lens. Optical zoom requires physical lens hardware.
+          - The existing LunaZoomSr enhancement path remains in place; it cannot recover scene detail that was never captured.
+
+          ## 200 MP export
+          - 200 MP output is an upscale target, not native 200 MP sensor detail.
+          - Do not enable a full-frame 200 MP ARGB bitmap on mobile: its memory footprint is unsafe.
+          - A proper implementation needs bounded-memory tiled processing, overlap/seam handling, provenance metadata, and device-level memory/thermal testing.
+          - Keep current UP presets unchanged until tiled export is implemented and validated on target devices.
+          """, encoding="utf-8")
+          PY
+
+      - name: Normalize repository layout
+        run: |
+          rsync -a --delete --exclude='.git/' --exclude='.github/' /tmp/xpan-source/Xpan-Mode/ ./
+          mkdir -p .github/workflows
+          find . -type f \( -name '*.keystore' -o -name '*.jks' \) -delete
+          printf '\n# Local signing material\n*.keystore\n*.jks\nlocal.properties\n' >> .gitignore
+          rm -f Xpan-Mode.zip 'Xpan-Mode (1).zip' Xpan-Mode-debug-apk.zip build-from-zip.yml release.yml
+
+      - name: Install Java and Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      - name: Install Android CI workflow
+        run: |
+          cat > .github/workflows/build.yml <<'YAML'
+          name: Android CI
+          on:
+            push:
+              branches: ["main"]
+            pull_request:
+            workflow_dispatch:
+          permissions:
+            contents: read
+          concurrency:
+            group: android-ci-${{ github.ref }}
+            cancel-in-progress: true
+          jobs:
+            build:
+              runs-on: ubuntu-latest
+              steps:
+                - uses: actions/checkout@v4
+                - uses: actions/setup-java@v4
+                  with:
+                    distribution: temurin
+                    java-version: "17"
+                - uses: gradle/actions/setup-gradle@v4
+                  with:
+                    gradle-version: "8.7"
+                - name: Accept Android SDK licenses
+                  run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+                - name: Build installable Debug APK
+                  run: gradle :app:assembleDebug --no-daemon
+                - uses: actions/upload-artifact@v4
+                  with:
+                    name: XPAN-Mode-debug-${{ github.run_number }}
+                    path: app/build/outputs/apk/debug/*.apk
+                    if-no-files-found: error
+                    retention-days: 14
+          YAML
+
+      - name: Verify signing material is absent
+        run: |
+          if find . -type f \( -name '*.keystore' -o -name '*.jks' \) | grep .; then
+            echo "::error::Signing key file remains"
+            exit 1
+          fi
+          if grep -RniE 'storePassword|keyPassword|xpan-release\.keystore' app/build.gradle.kts; then
+            echo "::error::Embedded signing configuration remains"
+            exit 1
+          fi
+
+      - name: Commit full project to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Bootstrap full XPAN source and enable Camera2 zoom range" || true
+          git push origin HEAD:main
+
+      - name: Build Debug APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XPAN-Mode-debug-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
