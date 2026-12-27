@@ -8,7 +8,7 @@ import java.util.Locale
  */
 object I18n {
     const val AUTO = 0
-    const val VI = 1
+    const val VI = 1 // Legacy preference ID; migrated to English.
     const val EN = 2
     const val ES = 3
     const val RU = 4
@@ -24,7 +24,6 @@ object I18n {
     data class LangItem(val id: Int, val code: String, val nativeName: String, val subName: String)
 
     val LANGUAGES: List<LangItem> = listOf(
-        LangItem(VI, "VI", "Tiếng Việt", "Vietnamese"),
         LangItem(EN, "EN", "English", "English"),
         LangItem(ES, "ES", "Español", "Spanish"),
         LangItem(RU, "RU", "Русский", "Russian"),
@@ -40,18 +39,19 @@ object I18n {
 
     fun nameOf(id: Int): String = LANGUAGES.firstOrNull { it.id == id }?.nativeName ?: "English"
 
-    @Volatile var activeLang = VI
+    @Volatile var activeLang = EN
         private set
     @Volatile var english = false
         private set
     @Volatile private var activePack: HashMap<String, String>? = null
 
-    /** mode: 0 = tự động theo ngôn ngữ máy, 1..9 = chọn thủ công (VI, EN, ES, RU, AR, ID, MS, ZH, TH). */
+    /** mode: 0 = automatic; legacy saved VI selections are migrated to English. */
     fun init(mode: Int) {
         val resolved = when (mode) {
-            VI, EN, ES, RU, AR, ID, MS, ZH, TH, FA, JA, TR -> mode
+            VI -> EN // Do not expose Vietnamese; migrate old installs to English.
+            EN, ES, RU, AR, ID, MS, ZH, TH, FA, JA, TR -> mode
             else -> when (Locale.getDefault().language.lowercase(Locale.ROOT)) {
-                "vi" -> VI
+                "vi" -> EN
                 "es" -> ES
                 "ru" -> RU
                 "ar" -> AR
@@ -84,7 +84,6 @@ object I18n {
 
     fun t(vi: String, vararg a: Any?): String {
         var s = when (activeLang) {
-            VI -> vi
             EN -> MAP[vi] ?: vi
             else -> activePack?.get(vi) ?: MAP[vi] ?: vi
         }
