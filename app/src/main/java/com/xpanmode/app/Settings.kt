@@ -1015,7 +1015,7 @@ class SettingsView(ctx: Context, private val prefs: Prefs, private val lensRepor
         updLp.rightMargin = dp(8f)
         bar.addView(updBtn, updLp)
         val done = TextView(context)
-        done.text = "Xong"
+        done.text = "เสร็จสิ้น"
         done.textSize = 14f
         done.typeface = Typeface.DEFAULT_BOLD
         done.setTextColor(Color.WHITE)
@@ -1226,7 +1226,7 @@ class SettingsView(ctx: Context, private val prefs: Prefs, private val lensRepor
         }
         rX2dBoot.pressFeedback(0.985f, false)
 
-        // --- Ngôn ngữ (2 nút: Tự động / Lựa chọn -> mở bảng toàn màn hình 11 ngôn ngữ)
+        // --- ภาษา (เลือกอัตโนมัติหรือเลือกจากรายการ 11 ภาษา)
         section(col, "NGÔN NGỮ / LANGUAGE")
         val cl = card(col)
         row(cl, SIcon.GLOBE, tr("Ngôn ngữ"), tr("Tự động: theo ngôn ngữ của máy (hỗ trợ 11 ngôn ngữ)."))
@@ -1539,7 +1539,7 @@ class SettingsView(ctx: Context, private val prefs: Prefs, private val lensRepor
         ver.setPadding(0, dp(2f), 0, 0)
         col.addView(ver)
         val devLine = TextView(context)
-        devLine.text = "Nhà phát triển Đỗ Đạt - Yume. System \uD83C\uDDFB\uD83C\uDDF3"
+        devLine.text = "ผู้พัฒนา: Đỗ Đạt · Yume. System"
         devLine.textSize = 11.5f
         devLine.typeface = Typeface.DEFAULT_BOLD
         devLine.letterSpacing = 0.03f
