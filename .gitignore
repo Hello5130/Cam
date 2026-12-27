@@ -9,3 +9,8 @@
 .externalNativeBuild/
 .cxx/
 *.apk
+
+# Local signing material
+*.keystore
+*.jks
+local.properties
