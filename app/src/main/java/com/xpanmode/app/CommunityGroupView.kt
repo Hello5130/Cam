@@ -30,7 +30,7 @@ import kotlin.math.min
  * Giao diện "Tham gia nhóm" dùng chung cho cả màn hình khởi động khi có bản cập nhật mới
  * (LaunchIntroView) và hộp thoại trong Cài đặt (Settings).
  * - Zalo: hiển thị liên kết nhóm và nút "Tham gia nhóm" mở trực tiếp trong Zalo hoặc trình duyệt.
- * - Telegram & Ủng hộ nhà phát triển: giữ nguyên mã QR gọn gàng, cân đối trên màn hình ngang.
+ * - Telegram: hiển thị mã QR; thẻ quyên góp đã được bỏ.
  */
 object CommunityGroup {
     const val ZALO_URL = "https://zalo.me/g/i16jbwgtsdu8qdtib8nd"
@@ -339,59 +339,6 @@ object CommunityGroup {
         }
         tgCard.addView(tgHint)
 
-        // ---- THẺ 3: ỦNG HỘ NHÀ PHÁT TRIỂN QR ----
-        val donCard = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                cornerRadius = dpf(18f)
-                setColor(0xFF111116.toInt())
-                setStroke(dp(1.5f).coerceAtLeast(2), 0xFF155EEF.toInt())
-            }
-            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-        }
-        val donTitle = TextView(ctx).apply {
-            text = tr("Ủng hộ nhà phát triển")
-            textSize = 12.5f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(0xFFF47B20.toInt())
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, 0, 0, dp(9f))
-        }
-        donCard.addView(donTitle)
-        val donImgWrap = FrameLayout(ctx).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = dpf(12f)
-                setColor(Color.WHITE)
-            }
-            setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
-        }
-        val donIv = ImageView(ctx).apply {
-            setImageResource(R.drawable.qr_donate)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
-        }
-        donImgWrap.addView(donIv, FrameLayout.LayoutParams(qrSize, qrSize, Gravity.CENTER))
-        donCard.addView(donImgWrap)
-        val donHint = TextView(ctx).apply {
-            text = tr("Quét mã QR")
-            textSize = 11f
-            setTextColor(0xFF9A9AA8.toInt())
-            gravity = Gravity.CENTER
-            setPadding(0, dp(7f), 0, 0)
-        }
-        donCard.addView(donHint)
-
-        cardsRow.addView(zaloCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.56f).apply {
-            marginEnd = dp(11f)
-        })
-        cardsRow.addView(tgCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-            marginEnd = dp(11f)
-        })
-        cardsRow.addView(donCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-
         // ---- THẺ 4: FOLLOW NHÀ PHÁT TRIỂN (TIKTOK & DOUYIN — 1 CHẠM MỞ TRỰC TIẾP) ----
         val followCard = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -496,7 +443,7 @@ object CommunityGroup {
         root.addView(shell, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // Hiệu ứng hiện từng thẻ lần lượt mượt mà
-        listOf(zaloCard, tgCard, donCard, followCard).forEachIndexed { idx, card ->
+        listOf(zaloCard, tgCard, followCard).forEachIndexed { idx, card ->
             card.alpha = 0f
             card.translationY = dpf(14f)
             card.animate()
