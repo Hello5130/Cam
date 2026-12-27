@@ -1015,7 +1015,7 @@ class SettingsView(ctx: Context, private val prefs: Prefs, private val lensRepor
         updLp.rightMargin = dp(8f)
         bar.addView(updBtn, updLp)
         val done = TextView(context)
-        done.text = "เสร็จสิ้น"
+        done.text = tr("Xong")
         done.textSize = 14f
         done.typeface = Typeface.DEFAULT_BOLD
         done.setTextColor(Color.WHITE)
